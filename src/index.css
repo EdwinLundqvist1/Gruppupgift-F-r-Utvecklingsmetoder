@@ -167,3 +167,11 @@ tbody tr:last-child td {
   border-color: #2f5e3d;
   background: #142319;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

@@ -2,8 +2,10 @@ import { useState } from 'react'
 
 const emptyCustomer = { name: '', phone: '', email: '' }
 
-function CustomerForm({ onSave }) {
-  const [fields, setFields] = useState(emptyCustomer)
+// Används både för ny kund och för att ändra en befintlig kund.
+function CustomerForm({ customer, onSave, onCancel }) {
+  const [fields, setFields] = useState(customer ?? emptyCustomer)
+  const isEditing = Boolean(customer)
 
   function update(field, value) {
     setFields({ ...fields, [field]: value })
@@ -12,16 +14,17 @@ function CustomerForm({ onSave }) {
   function handleSubmit(event) {
     event.preventDefault()
     const saved = onSave({
+      ...fields,
       name: fields.name.trim(),
       phone: fields.phone.trim(),
       email: fields.email.trim(),
     })
-    if (saved) setFields(emptyCustomer)
+    if (saved && !isEditing) setFields(emptyCustomer)
   }
 
   return (
     <form className="card form" onSubmit={handleSubmit}>
-      <h2>Ny kund</h2>
+      <h2>{isEditing ? 'Ändra kund' : 'Ny kund'}</h2>
 
       <label htmlFor="customer-name">Namn</label>
       <input id="customer-name" value={fields.name} onChange={(e) => update('name', e.target.value)} />
@@ -38,8 +41,13 @@ function CustomerForm({ onSave }) {
       />
 
       <button type="submit" className="primary">
-        Spara kund
+        {isEditing ? 'Spara ändringar' : 'Spara kund'}
       </button>
+      {isEditing && (
+        <button type="button" onClick={onCancel}>
+          Avbryt
+        </button>
+      )}
     </form>
   )
 }

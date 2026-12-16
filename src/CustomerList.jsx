@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { searchCustomers } from './customers.js'
 
-function CustomerList({ customers }) {
+function CustomerList({ customers, onEdit }) {
   const [query, setQuery] = useState('')
   const hits = searchCustomers(customers, query)
 
@@ -23,6 +23,9 @@ function CustomerList({ customers }) {
               <th scope="col">Namn</th>
               <th scope="col">Telefon</th>
               <th scope="col">E-post</th>
+              <th scope="col">
+                <span className="visually-hidden">Åtgärd</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -31,6 +34,11 @@ function CustomerList({ customers }) {
                 <td>{customer.name}</td>
                 <td>{customer.phone}</td>
                 <td>{customer.email}</td>
+                <td>
+                  <button type="button" onClick={() => onEdit(customer)}>
+                    Ändra
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
