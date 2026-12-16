@@ -13,15 +13,28 @@ function digitsOnly(text) {
   return text.replace(/\D/g, '')
 }
 
-export function searchCustomers(customers, query) {
-  const q = query.trim().toLowerCase()
-  if (!q) return customers
+export function searchCustomers(customers, query, options = {}) {
+  const searchText = query.trim().toLowerCase()
+  if (!searchText) return customers
+
+  // Kundregistret söker även på e-post. Bokningsformuläret stänger av det valet.
+  const includeEmail = options.includeEmail !== false
+
+  // Siffror i en e-postadress ska inte ge träffar på telefonnummer.
+  const looksLikePhoneNumber = /^[\d\s()+-]+$/.test(searchText)
+  const phoneDigits = digitsOnly(searchText)
+  const searchPhone = normalizePhone(searchText)
 
   return customers.filter((customer) => {
-    const matchesName = customer.name.toLowerCase().includes(q)
-    const matchesEmail = customer.email.toLowerCase().includes(q)
-    const matchesPhone = digitsOnly(q) !== '' && digitsOnly(customer.phone).includes(digitsOnly(q))
-    return matchesName || matchesEmail || matchesPhone
+    const matchesName = customer.name.toLowerCase().includes(searchText)
+    const matchesEmail = includeEmail && customer.email.toLowerCase().includes(searchText)
+    if (matchesName || matchesEmail) return true
+    if (!looksLikePhoneNumber || !phoneDigits) return false
+
+    // Tillåt både delar av numret och samma nummer skrivet med 0 eller +46.
+    const matchesDigits = digitsOnly(customer.phone).includes(phoneDigits)
+    const matchesSwedishNumber = normalizePhone(customer.phone).includes(searchPhone)
+    return matchesDigits || matchesSwedishNumber
   })
 }
 

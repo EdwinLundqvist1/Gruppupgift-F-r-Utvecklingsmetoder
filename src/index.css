@@ -37,19 +37,23 @@ h2 {
 }
 
 input,
+select,
 button {
   font: inherit;
   color: var(--text);
 }
 
-input {
+input,
+select {
+  min-width: 0;
   background: var(--field);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
 }
 
-input:focus {
+input:focus,
+select:focus {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
@@ -63,12 +67,32 @@ button {
   cursor: pointer;
 }
 
-button.primary {
+button.primary,
+nav button[aria-pressed='true'] {
   background: var(--gold);
   border-color: var(--gold);
   color: var(--gold-text);
   font-weight: 600;
   min-height: 44px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Sidhuvudet och datumfältet kan radbrytas på mindre skärmar. */
+header,
+nav,
+.booking-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+header {
+  justify-content: space-between;
 }
 
 label {
@@ -114,9 +138,84 @@ label {
 
 .form {
   flex: 1 1 300px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Bokningssidan: datum, dagskalender och formulär */
+.bookings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.booking-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.booking-row strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.booking-end {
+  margin: 8px 0;
+}
+
+.bookings .form {
+  flex-basis: 350px;
+}
+
+/* Kundsökning i bokningsformuläret */
+.customer-result,
+.selected-customer {
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.customer-result:hover,
+.customer-result:focus-visible {
+  border-color: var(--gold);
+}
+
+.selected-customer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--field);
+}
+
+.bookings small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+/* På mobilen visas varje bokning i två kolumner. */
+@media (max-width: 620px) {
+  .page {
+    padding: 20px 14px;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  .booking-row {
+    grid-template-columns: 1fr auto;
+  }
 }
 
 .table-wrap {

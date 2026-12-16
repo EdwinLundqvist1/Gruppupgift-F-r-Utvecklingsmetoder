@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import BookingForm from './BookingForm.jsx'
+import DayCalendar from './DayCalendar.jsx'
+import { loadBookings, saveBookings } from './bookings.js'
+
+function getToday() {
+  // Datumfältet behöver formatet ÅÅÅÅ-MM-DD.
+  return new Date().toLocaleDateString('sv-SE')
+}
+
+function BookingPage({ customers }) {
+  // När sidan öppnas börjar både kalendern och formuläret på dagens datum.
+  const [selectedDate, setSelectedDate] = useState(getToday)
+  const [bookings, setBookings] = useState(loadBookings)
+  const [message, setMessage] = useState('')
+
+  function changeDate(event) {
+    setSelectedDate(event.target.value)
+    setMessage('')
+  }
+
+  function updateBookings(updatedBookings) {
+    // Spara för nästa besök och uppdatera det som visas på sidan nu.
+    saveBookings(updatedBookings)
+    setBookings(updatedBookings)
+  }
+
+  function addBooking(booking) {
+    const newBooking = { ...booking, id: crypto.randomUUID() }
+    const updatedBookings = [...bookings, newBooking]
+
+    updateBookings(updatedBookings)
+    setMessage(`Bokningen den ${booking.date} kl. ${booking.startTime} är sparad.`)
+  }
+
+  function cancelBooking(booking) {
+    const question = `Avboka tiden den ${booking.date} kl. ${booking.startTime} hos ${booking.hairdresser}?`
+    if (!window.confirm(question)) return
+
+    // Behåll alla bokningar utom den som användaren valde att avboka.
+    const remainingBookings = bookings.filter((item) => item.id !== booking.id)
+    updateBookings(remainingBookings)
+    setMessage(`Bokningen kl. ${booking.startTime} är avbokad.`)
+  }
+
+  return (
+    <main className="bookings">
+      <div className="booking-date">
+        <label htmlFor="booking-date">Bokningsdatum</label>
+        <input id="booking-date" type="date" required value={selectedDate} onChange={changeDate} />
+      </div>
+
+      {message && <div className="message ok" role="status">{message}</div>}
+
+      <div className="columns">
+        <DayCalendar
+          date={selectedDate}
+          bookings={bookings}
+          customers={customers}
+          onCancel={cancelBooking}
+        />
+        <BookingForm customers={customers} date={selectedDate} onSave={addBooking} />
+      </div>
+    </main>
+  )
+}
+
+export default BookingPage
