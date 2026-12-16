@@ -37,6 +37,11 @@ function isSwedishPhone(phone) {
   return /^0[1-9]\d{6,8}$/.test(normalizePhone(phone))
 }
 
+// Enkel kontroll: något@något.något
+function isValidEmail(email) {
+  return /^\S+@\S+\.\S+$/.test(email.trim())
+}
+
 // Returnerar ett felmeddelande, eller null om kunden är giltig.
 export function validateCustomer(customer, customers) {
   if (!customer.name.trim()) return 'Namn måste fyllas i.'
@@ -44,6 +49,9 @@ export function validateCustomer(customer, customers) {
   if (!isSwedishPhone(customer.phone)) {
     return 'Ange ett svenskt telefonnummer, t.ex. 070-123 45 67 eller +46 70 123 45 67.'
   }
+
+  if (!customer.email.trim()) return 'E-post måste fyllas i.'
+  if (!isValidEmail(customer.email)) return 'Ange en giltig e-postadress, t.ex. anna@exempel.se.'
 
   const phoneTaken = customers.some(
     (other) => other.id !== customer.id && normalizePhone(other.phone) === normalizePhone(customer.phone),
