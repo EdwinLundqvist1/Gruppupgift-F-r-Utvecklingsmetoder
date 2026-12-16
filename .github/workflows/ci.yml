@@ -1,0 +1,35 @@
+name: CI
+
+# Körs vid varje pull request
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Hämtar projektets kod
+      - name: Hämta koden
+        uses: actions/checkout@v6
+
+      # Installerar Node.js
+      - name: Installera Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # Installerar projektets beroenden
+      - name: Installera beroenden
+        run: npm ci
+
+      # Kontrollerar kodkvaliteten
+      - name: Kör lint
+        run: npm run lint
+
+      # Kontrollerar att projektet kan byggas
+      - name: Bygg projektet
+        run: npm run build
