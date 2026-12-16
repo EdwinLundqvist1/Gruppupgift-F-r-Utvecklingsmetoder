@@ -25,13 +25,28 @@ export function searchCustomers(customers, query) {
   })
 }
 
+// Gör om ett telefonnummer till formen 0701234567, så att
+// 070-123 45 67 och +46 70 123 45 67 räknas som samma nummer.
+function normalizePhone(phone) {
+  const compact = phone.replace(/[\s-]/g, '')
+  return compact.startsWith('+46') ? '0' + compact.slice(3) : compact
+}
+
+// Svenska nummer: en nolla följd av 7–9 siffror, t.ex. 070-123 45 67 eller 08-123 456.
+function isSwedishPhone(phone) {
+  return /^0[1-9]\d{6,8}$/.test(normalizePhone(phone))
+}
+
 // Returnerar ett felmeddelande, eller null om kunden är giltig.
 export function validateCustomer(customer, customers) {
   if (!customer.name.trim()) return 'Namn måste fyllas i.'
   if (!customer.phone.trim()) return 'Telefon måste fyllas i.'
+  if (!isSwedishPhone(customer.phone)) {
+    return 'Ange ett svenskt telefonnummer, t.ex. 070-123 45 67 eller +46 70 123 45 67.'
+  }
 
   const phoneTaken = customers.some(
-    (other) => other.id !== customer.id && digitsOnly(other.phone) === digitsOnly(customer.phone),
+    (other) => other.id !== customer.id && normalizePhone(other.phone) === normalizePhone(customer.phone),
   )
   if (phoneTaken) return 'Telefonnumret finns redan på en annan kund.'
 
