@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPhone, validateCustomer } from './customers.js'
+import { formatPhone, resolveBookingCustomer, validateCustomer } from './customers.js'
 
 const anna = { id: '1', name: 'Anna Andersson', phone: '070-111 22 33', email: 'anna@exempel.se' }
 
@@ -40,5 +40,64 @@ describe('formatPhone', () => {
 
   it('lämnar andra nummer som de skrevs', () => {
     expect(formatPhone('08-123 456')).toBe('08-123 456')
+  })
+})
+
+describe('resolveBookingCustomer', () => {
+  const erik = { id: '2', name: 'Erik Svensson', phone: '073-444 55 66', email: 'erik@exempel.se' }
+
+  it('skapar en ny kund med formaterat telefonnummer om kunden inte finns sedan tidigare', () => {
+    const result = resolveBookingCustomer(
+      { name: ' Sara Ek ', phone: '+46 72 999 88 77', email: ' sara@exempel.se ' },
+      [anna],
+    )
+
+    expect(result.error).toBeUndefined()
+    expect(result.isNew).toBe(true)
+    expect(result.customer).toMatchObject({
+      name: 'Sara Ek',
+      phone: '072-999 88 77',
+      email: 'sara@exempel.se',
+    })
+    expect(result.customer.id).toBeTruthy()
+  })
+
+  it('kopplar till befintlig kund vid matchande telefonnummer utan att skapa dubblett', () => {
+    const result = resolveBookingCustomer(
+      { name: 'Anna A', phone: '+46 70 111 22 33', email: 'ny@exempel.se' },
+      [anna],
+    )
+
+    expect(result).toEqual({ customer: anna, isNew: false })
+  })
+
+  it('kopplar till befintlig kund vid matchande e-post oavsett stora och små bokstäver', () => {
+    const result = resolveBookingCustomer(
+      { name: 'Anna A', phone: '076-123 45 67', email: 'ANNA@exempel.se' },
+      [anna],
+    )
+
+    expect(result).toEqual({ customer: anna, isNew: false })
+  })
+
+  it('stoppar ogiltiga kontaktuppgifter med tydligt felmeddelande', () => {
+    expect(
+      resolveBookingCustomer({ name: '  ', phone: '070-111 22 33', email: 'a@b.se' }, []).error,
+    ).toMatch('Namn')
+    expect(
+      resolveBookingCustomer({ name: 'Anna', phone: '123', email: 'a@b.se' }, []).error,
+    ).toMatch('svenskt telefonnummer')
+    expect(
+      resolveBookingCustomer({ name: 'Anna', phone: '070-111 22 33', email: 'felaktig' }, []).error,
+    ).toMatch('e-postadress')
+  })
+
+  it('stoppar bokningen om telefonnummer och e-post tillhör två olika kunder', () => {
+    const result = resolveBookingCustomer(
+      { name: 'Anna', phone: '070-111 22 33', email: 'erik@exempel.se' },
+      [anna, erik],
+    )
+
+    expect(result.error).toMatch('olika befintliga kunder')
   })
 })
