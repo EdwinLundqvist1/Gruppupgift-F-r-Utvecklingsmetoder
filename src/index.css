@@ -144,6 +144,63 @@ label {
   gap: 8px;
 }
 
+/* Behandlingar och priser */
+.treatments .muted,
+.treatments .message {
+  margin-bottom: 16px;
+}
+
+.treatment-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.treatment-row h3 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.treatment-summary {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.treatment-row strong,
+.treatment-summary strong {
+  color: var(--gold);
+}
+
+.treatment-form {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.treatment-form label {
+  display: grid;
+  flex: 1 1 110px;
+  gap: 6px;
+}
+
+.treatment-form input {
+  font-size: 16px;
+}
+
+.treatment-form .message {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Bokningssidan: datum, dagskalender och formulär */
 .bookings {
   display: grid;
@@ -213,8 +270,24 @@ label {
     font-size: 34px;
   }
 
-  .booking-row {
+  nav button {
+    font-size: 14px;
+    padding: 0 10px;
+  }
+
+  .booking-row,
+  .treatment-row {
     grid-template-columns: 1fr auto;
+  }
+
+  .treatment-row h3,
+  .treatment-form {
+    grid-column: 1 / -1;
+  }
+
+  .treatment-row > button {
+    grid-column: 2;
+    grid-row: 2 / 4;
   }
 }
 

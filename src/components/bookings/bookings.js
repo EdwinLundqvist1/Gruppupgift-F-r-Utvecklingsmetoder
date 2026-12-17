@@ -1,14 +1,8 @@
 const STORAGE_KEY = 'harsalong.bookings'
 export const bufferMinutes = 5
 
-// Exempeltider tills gruppen har bestämt behandlingstiderna i issue #4.
-export const treatments = [
-  { name: 'Klippning', minutes: 45 },
-  { name: 'Färgning', minutes: 120 },
-  { name: 'Slingor', minutes: 120 },
-  { name: 'Permanent', minutes: 90 },
-  { name: 'Skäggtrimning', minutes: 25 },
-]
+// Betalningsfunktionen i issue #5 hämtar också behandlingarna härifrån.
+export { treatments } from '../treatments/treatments.js'
 
 export function loadBookings() {
   const savedBookings = localStorage.getItem(STORAGE_KEY)
