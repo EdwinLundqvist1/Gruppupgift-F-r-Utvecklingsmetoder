@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import BookingPage from './components/bookings/BookingPage.jsx'
 import CustomerPage from './components/customers/CustomerPage.jsx'
+import SelfBookingPage from './components/self-booking/SelfBookingPage.jsx'
 import TreatmentPage from './components/treatments/TreatmentPage.jsx'
 import { loadBookings, saveBookings } from './components/bookings/bookings.js'
 import { loadCustomers, saveCustomers } from './components/customers/customers.js'
@@ -36,6 +37,9 @@ function App() {
           <button aria-pressed={page === 'treatments'} onClick={() => setPage('treatments')}>
             Behandlingar
           </button>
+          <button aria-pressed={page === 'self-booking'} onClick={() => setPage('self-booking')}>
+            Boka själv
+          </button>
         </nav>
       </header>
 
@@ -50,6 +54,7 @@ function App() {
         />
       )}
       {page === 'treatments' && <TreatmentPage />}
+      {page === 'self-booking' && <SelfBookingPage bookings={bookings} />}
     </div>
   )
 }

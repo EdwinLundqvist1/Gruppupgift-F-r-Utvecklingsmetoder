@@ -281,10 +281,153 @@ label {
   background: var(--field);
 }
 
-.bookings small {
+.bookings small,
+.self-booking small {
   display: block;
   margin-top: 4px;
   color: var(--muted);
+}
+
+/* Kundvy: Boka själv */
+.self-booking-steps {
+  gap: 22px;
+}
+
+.step-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.step-group h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--field);
+  text-align: left;
+  min-height: auto;
+}
+
+.choice-title {
+  font-weight: 600;
+}
+
+.choice-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.choice-meta strong {
+  color: var(--gold);
+}
+
+.choice-card:hover,
+.choice-pill:hover,
+.time-slot:hover {
+  border-color: var(--gold);
+}
+
+.choice-card[aria-pressed='true'],
+.choice-pill[aria-pressed='true'],
+.time-slot[aria-pressed='true'] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.choice-card[aria-pressed='true'] .choice-meta,
+.choice-card[aria-pressed='true'] .choice-meta strong {
+  color: var(--gold-text);
+}
+
+.hairdresser-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.time-slot {
+  border-radius: 10px;
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+  background: var(--field);
+}
+
+.message.empty-times {
+  color: var(--gold);
+  border-color: #5c4b31;
+  background: #211c14;
+  margin: 0;
+}
+
+.self-booking-summary {
+  flex-basis: 340px;
+  gap: 12px;
+}
+
+.summary-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.summary-list > div:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.summary-list dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.summary-list dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-list strong {
+  color: var(--gold);
 }
 
 /* På mobilen visas varje bokning i två kolumner. */
