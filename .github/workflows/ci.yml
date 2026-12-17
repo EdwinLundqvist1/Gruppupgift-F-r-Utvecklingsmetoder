@@ -29,7 +29,10 @@ jobs:
       # Kontrollerar kodkvaliteten
       - name: Kör lint
         run: npm run lint
-
+        
+      # Kör testerna
+      - name: Kör tester
+        run: npm test
       # Kontrollerar att projektet kan byggas
       - name: Bygg projektet
         run: npm run build

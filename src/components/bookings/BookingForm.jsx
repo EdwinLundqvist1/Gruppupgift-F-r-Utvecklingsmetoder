@@ -39,8 +39,9 @@ function BookingForm({ customers, date, onSave }) {
       endTime,
     }
 
-    onSave(booking)
-    resetForm()
+    // Formuläret töms bara om bokningen sparades, så att man kan ändra tiden vid en krock.
+    const saved = onSave(booking)
+    if (saved) resetForm()
   }
 
   return (
