@@ -21,10 +21,15 @@ function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
 
         return (
           <div className="booking-row" key={booking.id}>
-            <strong>
-              {booking.startTime}–{booking.endTime}
-              {endsNextDay && ' (nästa dag)'}
-            </strong>
+            <div className="booking-time">
+              <strong>
+                {booking.startTime}–{booking.endTime}
+                {endsNextDay && ' (nästa dag)'}
+              </strong>
+              <span className={`payment-status ${booking.payment ? 'paid' : 'unpaid'}`}>
+                {booking.payment ? 'Betald' : 'Obetald'}
+              </span>
+            </div>
 
             <div>
               {customer ? customer.name : 'Okänd kund'}
@@ -38,8 +43,8 @@ function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
 
             <div className="booking-actions">
               {booking.payment ? (
-                <span className="paid">
-                  Betald · {booking.payment.method}
+                <span className="payment-details">
+                  {booking.payment.method}
                   {booking.payment.amount !== null && ` · ${booking.payment.amount} kr`}
                 </span>
               ) : (
