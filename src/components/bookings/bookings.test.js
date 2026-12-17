@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calculateEndTime, findConflict, getAvailableTimes } from './bookings.js'
 
 function booking(hairdresser, startTime, minutes, date = '2026-12-16') {
@@ -38,6 +38,23 @@ describe('findConflict', () => {
 
 describe('getAvailableTimes', () => {
   const date = '2026-12-16'
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-15T13:00'))
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  it('visar bara framtida starttider, även när dagens sista tid har gått', () => {
+    const selection = { hairdresser: 'Ronny', date, treatmentMinutes: 45 }
+    vi.setSystemTime(new Date('2026-12-16T13:00'))
+    expect(getAvailableTimes([], selection)[0]).toBe('13:30')
+    vi.setSystemTime(new Date('2026-12-16T16:01'))
+    expect(getAvailableTimes([], selection)).toEqual([])
+    vi.setSystemTime(new Date('2026-12-17T08:00'))
+    expect(getAvailableTimes([], selection)).toEqual([])
+  })
 
   it('visar tider inom öppettider och filtrerar bort tider som slutar efter stängning', () => {
     // Klippning tar 45 min + 5 min buffert = 50 min. 16:00 slutar 16:50, men 16:30 slutar 17:20.

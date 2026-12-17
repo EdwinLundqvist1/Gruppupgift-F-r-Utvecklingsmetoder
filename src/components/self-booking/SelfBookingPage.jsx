@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import BookingConfirmation from './BookingConfirmation.jsx'
 import CustomerDetailsForm from './CustomerDetailsForm.jsx'
 import {
@@ -8,6 +8,7 @@ import {
   getAvailableTimes,
   getToday,
   hairdressers,
+  isFutureTime,
   openingHours,
   treatments,
 } from '../bookings/bookings.js'
@@ -20,15 +21,27 @@ function SelfBookingPage({ bookings, customers, updateBookings, updateCustomers 
   const [selectedTime, setSelectedTime] = useState('')
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState(null)
+  const [now, setNow] = useState(() => new Date())
+
+  // Uppdatera lediga tider vid varje minutskifte och när fliken blir aktiv igen.
+  useEffect(() => {
+    const refresh = () => setNow(new Date())
+    const timer = setTimeout(refresh, 60000 - (Date.now() % 60000))
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [now])
 
   const selectedTreatment = treatments.find((item) => item.name === treatmentName)
   const canShowTimes = Boolean(selectedTreatment && hairdresser && date)
   const availableTimes = canShowTimes
-    ? getAvailableTimes(bookings, {
-        hairdresser,
-        date,
-        treatmentMinutes: selectedTreatment.minutes,
-      })
+    ? getAvailableTimes(
+        bookings,
+        { hairdresser, date, treatmentMinutes: selectedTreatment.minutes },
+        { now },
+      )
     : []
 
   // Om en vald tid inte längre finns (t.ex. efter byte av behandling eller datum) nollställs den.
@@ -76,6 +89,12 @@ function SelfBookingPage({ bookings, customers, updateBookings, updateCustomers 
       return false
     }
 
+    // Tiden kan ha passerat medan kunden fyllde i formuläret.
+    if (!isFutureTime(date, activeTime)) {
+      setNow(new Date())
+      return false
+    }
+
     const result = resolveBookingCustomer(contactDetails, customers)
     if (result.error) {
       setError(result.error)
@@ -111,8 +130,6 @@ function SelfBookingPage({ bookings, customers, updateBookings, updateCustomers 
       ...newBooking,
       price: selectedTreatment.price,
       minutes: selectedTreatment.minutes,
-      customer: result.customer,
-      usedExistingCustomer: !result.isNew,
     })
     setError('')
     setSelectedTime('')
@@ -224,6 +241,12 @@ function SelfBookingPage({ bookings, customers, updateBookings, updateCustomers 
 
         <aside className="card form self-booking-summary">
           <h2>Din bokning</h2>
+
+          {selectedTime && !activeTime && (
+            <p className="message error" role="alert">
+              Den valda tiden är inte längre tillgänglig. Välj en annan tid.
+            </p>
+          )}
 
           {!activeTime ? (
             <p className="muted">

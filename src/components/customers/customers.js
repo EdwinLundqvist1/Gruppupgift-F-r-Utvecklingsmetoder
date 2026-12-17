@@ -59,9 +59,14 @@ function isSwedishPhone(phone) {
   return /^0[1-9]\d{6,8}$/.test(normalizePhone(phone))
 }
 
-// Enkel kontroll: något@något.något
 function isValidEmail(email) {
-  return /^\S+@\S+\.\S+$/.test(email.trim())
+  const parts = email.trim().split('@')
+  if (parts.length !== 2) return false
+  const [local, domain] = parts
+  const validLocal = local.split('.').every((part) => /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i.test(part))
+  const labels = domain.split('.')
+  const validLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
+  return validLocal && labels.length >= 2 && labels.every((label) => validLabel.test(label))
 }
 
 // Stora och små bokstäver spelar ingen roll i en e-postadress.
@@ -101,8 +106,7 @@ export function validateCustomer(customer, customers) {
   return null
 }
 
-// Validerar kontaktuppgifter vid självbokning och kopplar till befintlig kund om telefon
-// eller e-post redan finns, så att inga dubbletter skapas i kundregistret.
+// Återanvänd bara en profil när båda kontaktuppgifterna stämmer.
 export function resolveBookingCustomer(formValues, customers) {
   const cleaned = {
     name: formValues.name.trim(),
@@ -118,16 +122,11 @@ export function resolveBookingCustomer(formValues, customers) {
   )
   const existingByEmail = customers.find((customer) => sameEmail(customer.email, cleaned.email))
 
-  if (existingByPhone && existingByEmail && existingByPhone.id !== existingByEmail.id) {
-    return {
-      error:
-        'Telefonnumret och e-postadressen tillhör olika befintliga kunder. Kontrollera dina uppgifter.',
+  if (existingByPhone || existingByEmail) {
+    if (existingByPhone !== existingByEmail) {
+      return { error: 'Kontaktuppgifterna stämmer inte överens. Kontrollera dem eller kontakta salongen.' }
     }
-  }
-
-  const existingCustomer = existingByPhone ?? existingByEmail
-  if (existingCustomer) {
-    return { customer: existingCustomer, isNew: false }
+    return { customer: { id: existingByPhone.id }, isNew: false }
   }
 
   return {

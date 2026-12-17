@@ -70,11 +70,16 @@ export function findConflict(bookings, newBooking) {
   })
 }
 
+export function isFutureTime(date, startTime, now = new Date()) {
+  return new Date(`${date}T${startTime}`) > now
+}
+
 // Beräknar alla lediga starttider för vald frisör, datum och behandlingstid.
 // Tider som överlappar en befintlig bokning eller slutar efter stängning (inkl. buffert) filtreras bort.
 export function getAvailableTimes(bookings, { hairdresser, date, treatmentMinutes }, options = {}) {
   if (!hairdresser || !date || !treatmentMinutes || treatmentMinutes <= 0) return []
 
+  const now = options.now ?? new Date()
   const openMinutes = toMinutes(options.openTime ?? openingHours.start)
   const closeMinutes = toMinutes(options.closeTime ?? openingHours.end)
   const step = options.intervalMinutes ?? slotIntervalMinutes
@@ -83,6 +88,8 @@ export function getAvailableTimes(bookings, { hairdresser, date, treatmentMinute
 
   for (let start = openMinutes; start + durationWithBuffer <= closeMinutes; start += step) {
     const startTime = formatTime(start)
+    if (!isFutureTime(date, startTime, now)) continue
+
     const endTime = formatTime(start + durationWithBuffer)
     const candidate = { hairdresser, date, startTime, endTime }
 
