@@ -210,7 +210,8 @@ label {
 
 .booking-row {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr auto;
+  /* Sista kolumnen har fast bredd så att raderna linjerar, med eller utan betalknappar. */
+  grid-template-columns: 1fr 1.4fr 1fr 270px;
   align-items: center;
   gap: 12px;
   border-top: 1px solid var(--line);
@@ -219,6 +220,32 @@ label {
 }
 
 .booking-row strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.paid {
+  color: #9fd8af;
+}
+
+.unpaid-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.unpaid-row strong {
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }

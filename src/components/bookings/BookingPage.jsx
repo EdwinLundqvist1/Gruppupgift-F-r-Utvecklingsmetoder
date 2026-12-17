@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import BookingForm from './BookingForm.jsx'
 import DayCalendar from './DayCalendar.jsx'
+import UnpaidList from './UnpaidList.jsx'
 import { findConflict, loadBookings, saveBookings } from './bookings.js'
+import { markAsPaid } from './payments.js'
 
 function getToday() {
   // Datumfältet behöver formatet ÅÅÅÅ-MM-DD.
@@ -52,6 +54,12 @@ function BookingPage({ customers }) {
     setMessage({ type: 'ok', text: `Bokningen kl. ${booking.startTime} är avbokad.` })
   }
 
+  function payBooking(booking, method) {
+    const updatedBookings = bookings.map((item) => (item.id === booking.id ? markAsPaid(item, method) : item))
+    updateBookings(updatedBookings)
+    setMessage({ type: 'ok', text: `Bokningen kl. ${booking.startTime} är betald med ${method}.` })
+  }
+
   return (
     <main className="bookings">
       <div className="booking-date">
@@ -71,9 +79,12 @@ function BookingPage({ customers }) {
           bookings={bookings}
           customers={customers}
           onCancel={cancelBooking}
+          onPay={payBooking}
         />
         <BookingForm customers={customers} date={selectedDate} onSave={addBooking} />
       </div>
+
+      <UnpaidList bookings={bookings} customers={customers} />
     </main>
   )
 }
