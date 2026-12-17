@@ -448,6 +448,13 @@ label {
   margin-top: 6px;
 }
 
+.confirmation {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* På mobilen visas varje bokning i två kolumner. */
 @media (max-width: 620px) {
   .page {

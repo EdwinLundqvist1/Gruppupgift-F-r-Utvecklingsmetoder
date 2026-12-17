@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import BookingConfirmation from './BookingConfirmation.jsx'
 import CustomerDetailsForm from './CustomerDetailsForm.jsx'
 import {
   bufferMinutes,
   calculateEndTime,
+  findConflict,
   getAvailableTimes,
   getToday,
   hairdressers,
@@ -11,13 +13,13 @@ import {
 } from '../bookings/bookings.js'
 import { resolveBookingCustomer } from '../customers/customers.js'
 
-function SelfBookingPage({ bookings, customers }) {
+function SelfBookingPage({ bookings, customers, updateBookings, updateCustomers }) {
   const [treatmentName, setTreatmentName] = useState('')
   const [hairdresser, setHairdresser] = useState('')
   const [date, setDate] = useState(getToday)
   const [selectedTime, setSelectedTime] = useState('')
   const [error, setError] = useState('')
-  const [customerNotice, setCustomerNotice] = useState('')
+  const [confirmation, setConfirmation] = useState(null)
 
   const selectedTreatment = treatments.find((item) => item.name === treatmentName)
   const canShowTimes = Boolean(selectedTreatment && hairdresser && date)
@@ -40,44 +42,85 @@ function SelfBookingPage({ bookings, customers }) {
     setTreatmentName(name)
     setSelectedTime('')
     setError('')
-    setCustomerNotice('')
   }
 
   function selectHairdresser(name) {
     setHairdresser(name)
     setSelectedTime('')
     setError('')
-    setCustomerNotice('')
   }
 
   function changeDate(event) {
     setDate(event.target.value)
     setSelectedTime('')
     setError('')
-    setCustomerNotice('')
   }
 
   function selectTime(time) {
     setSelectedTime(time)
     setError('')
-    setCustomerNotice('')
+  }
+
+  function resetBooking() {
+    setConfirmation(null)
+    setTreatmentName('')
+    setHairdresser('')
+    setDate(getToday())
+    setSelectedTime('')
+    setError('')
   }
 
   function handleCustomerSubmit(contactDetails) {
-    const result = resolveBookingCustomer(contactDetails, customers)
-    if (result.error) {
-      setError(result.error)
-      setCustomerNotice('')
+    if (!selectedTreatment || !hairdresser || !date || !activeTime) {
+      setError('Välj behandling, frisör, datum och ledig tid först.')
       return false
     }
 
+    const result = resolveBookingCustomer(contactDetails, customers)
+    if (result.error) {
+      setError(result.error)
+      return false
+    }
+
+    const candidateBooking = {
+      customerId: result.customer.id,
+      hairdresser,
+      treatment: selectedTreatment.name,
+      date,
+      startTime: activeTime,
+      endTime: calculateEndTime(activeTime, selectedTreatment.minutes),
+    }
+
+    // Samma överlappskontroll som i frisörens vy förhindrar dubbelbokningar.
+    const conflict = findConflict(bookings, candidateBooking)
+    if (conflict) {
+      setError(
+        `${hairdresser} är redan bokad ${conflict.startTime}–${conflict.endTime}. Välj en annan tid eller frisör.`,
+      )
+      return false
+    }
+
+    if (result.isNew) {
+      updateCustomers([...customers, result.customer])
+    }
+
+    const newBooking = { ...candidateBooking, id: crypto.randomUUID() }
+    updateBookings([...bookings, newBooking])
+
+    setConfirmation({
+      ...newBooking,
+      price: selectedTreatment.price,
+      minutes: selectedTreatment.minutes,
+      customer: result.customer,
+      usedExistingCustomer: !result.isNew,
+    })
     setError('')
-    setCustomerNotice(
-      result.isNew
-        ? `Uppgifter godkända för ny kund: ${result.customer.name}.`
-        : `Hittade befintlig kund: ${result.customer.name} (ingen dubblett skapas).`,
-    )
-    return false
+    setSelectedTime('')
+    return true
+  }
+
+  if (confirmation) {
+    return <BookingConfirmation confirmation={confirmation} onNewBooking={resetBooking} />
   }
 
   return (
@@ -220,16 +263,7 @@ function SelfBookingPage({ bookings, customers }) {
             </dl>
           )}
 
-          {activeTime && (
-            <>
-              {customerNotice && (
-                <div className="message ok" role="status">
-                  {customerNotice}
-                </div>
-              )}
-              <CustomerDetailsForm error={error} onSubmit={handleCustomerSubmit} />
-            </>
-          )}
+          {activeTime && <CustomerDetailsForm error={error} onSubmit={handleCustomerSubmit} />}
         </aside>
       </div>
     </main>
