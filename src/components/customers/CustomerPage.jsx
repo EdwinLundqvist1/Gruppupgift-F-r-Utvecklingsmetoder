@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import CustomerForm from './CustomerForm.jsx'
 import CustomerList from './CustomerList.jsx'
-import { validateCustomer } from './customers.js'
+import { formatPhone, validateCustomer } from './customers.js'
 
 function CustomerPage({ customers, updateCustomers }) {
   const [editing, setEditing] = useState(null)
   const [message, setMessage] = useState(null)
 
   // Formuläret töms bara om kunden kunde sparas.
-  function handleSave(customer) {
-    const error = validateCustomer(customer, customers)
+  function handleSave(formValues) {
+    const error = validateCustomer(formValues, customers)
     if (error) {
       setMessage({ type: 'error', text: error })
       return false
     }
+
+    // Spara numret i ett lättläst format, t.ex. 0701234567 blir 070-123 45 67.
+    const customer = { ...formValues, phone: formatPhone(formValues.phone) }
 
     if (customer.id) {
       // Behåll kundens id så att befintliga bokningar fortfarande pekar på rätt kund.
