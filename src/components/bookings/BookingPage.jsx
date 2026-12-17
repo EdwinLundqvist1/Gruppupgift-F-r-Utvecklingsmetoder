@@ -16,6 +16,15 @@ function BookingPage({ customers }) {
   const [bookings, setBookings] = useState(loadBookings)
   const [message, setMessage] = useState(null)
 
+  const dailyRevenue = bookings
+    .filter(({ payment }) => {
+      if (!payment?.paidAt || !Number.isFinite(payment.amount)) return false
+
+      const paymentDate = new Date(payment.paidAt).toLocaleDateString('sv-SE')
+      return paymentDate === selectedDate
+    })
+    .reduce((total, { payment }) => total + payment.amount, 0)
+
   function changeDate(event) {
     setSelectedDate(event.target.value)
     setMessage(null)
@@ -66,6 +75,7 @@ function BookingPage({ customers }) {
         <label htmlFor="booking-date">Bokningsdatum</label>
         <input id="booking-date" type="date" required value={selectedDate} onChange={changeDate} />
       </div>
+      <p>Dagens intäkter: {dailyRevenue.toLocaleString('sv-SE')} kr</p>
 
       {message && (
         <div className={`message ${message.type}`} role="status">
