@@ -1,8 +1,14 @@
 const STORAGE_KEY = 'harsalong.bookings'
 export const bufferMinutes = 5
+export const hairdressers = ['Ronny', 'Kim', 'Laila']
 
 // Betalningsfunktionen i issue #5 hämtar också behandlingarna härifrån.
 export { treatments } from '../treatments/treatments.js'
+
+export function getToday() {
+  // Datumfältet behöver formatet ÅÅÅÅ-MM-DD.
+  return new Date().toLocaleDateString('sv-SE')
+}
 
 export function loadBookings() {
   const savedBookings = localStorage.getItem(STORAGE_KEY)

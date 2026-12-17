@@ -2,17 +2,24 @@ import { useState } from 'react'
 import BookingPage from './components/bookings/BookingPage.jsx'
 import CustomerPage from './components/customers/CustomerPage.jsx'
 import TreatmentPage from './components/treatments/TreatmentPage.jsx'
+import { loadBookings, saveBookings } from './components/bookings/bookings.js'
 import { loadCustomers, saveCustomers } from './components/customers/customers.js'
 
 function App() {
   const [page, setPage] = useState('customers')
 
-  // Båda sidorna använder samma kundlista. En ny kund går därför att boka direkt.
+  // Alla vyer använder samma kund- och bokningslista så att ändringar syns direkt överallt.
   const [customers, setCustomers] = useState(loadCustomers)
+  const [bookings, setBookings] = useState(loadBookings)
 
   function updateCustomers(updatedCustomers) {
     saveCustomers(updatedCustomers)
     setCustomers(updatedCustomers)
+  }
+
+  function updateBookings(updatedBookings) {
+    saveBookings(updatedBookings)
+    setBookings(updatedBookings)
   }
 
   return (
@@ -35,7 +42,13 @@ function App() {
       {page === 'customers' && (
         <CustomerPage customers={customers} updateCustomers={updateCustomers} />
       )}
-      {page === 'bookings' && <BookingPage customers={customers} />}
+      {page === 'bookings' && (
+        <BookingPage
+          customers={customers}
+          bookings={bookings}
+          updateBookings={updateBookings}
+        />
+      )}
       {page === 'treatments' && <TreatmentPage />}
     </div>
   )
