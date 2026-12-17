@@ -1,4 +1,6 @@
-function DayCalendar({ date, bookings, customers, onCancel }) {
+import { paymentMethods } from './payments.js'
+
+function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
   // Filtrera först så att vi bara sorterar den valda dagen. Tiderna har formatet HH:MM.
   const dayBookings = bookings.filter((booking) => booking.date === date)
   dayBookings.sort((first, second) => first.startTime.localeCompare(second.startTime))
@@ -34,7 +36,21 @@ function DayCalendar({ date, bookings, customers, onCancel }) {
               <small>Hos {booking.hairdresser}</small>
             </div>
 
-            <button onClick={() => onCancel(booking)}>Avboka</button>
+            <div className="booking-actions">
+              {booking.payment ? (
+                <span className="paid">
+                  Betald · {booking.payment.method}
+                  {booking.payment.amount !== null && ` · ${booking.payment.amount} kr`}
+                </span>
+              ) : (
+                paymentMethods.map((method) => (
+                  <button key={method} onClick={() => onPay(booking, method)}>
+                    {method}
+                  </button>
+                ))
+              )}
+              <button onClick={() => onCancel(booking)}>Avboka</button>
+            </div>
           </div>
         )
       })}

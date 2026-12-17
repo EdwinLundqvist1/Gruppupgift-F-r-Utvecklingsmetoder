@@ -45,6 +45,15 @@ function normalizePhone(phone) {
   return compact.startsWith('+46') ? '0' + compact.slice(3) : compact
 }
 
+// Mobilnummer visas som 070-123 45 67 så att de blir lätta att läsa.
+// Andra nummer (t.ex. 08-nummer) sparas som de skrevs, eftersom riktnummer har olika längd.
+export function formatPhone(phone) {
+  const number = normalizePhone(phone)
+  if (!/^07\d{8}$/.test(number)) return phone.trim()
+
+  return `${number.slice(0, 3)}-${number.slice(3, 6)} ${number.slice(6, 8)} ${number.slice(8)}`
+}
+
 // Svenska nummer: en nolla följd av 7–9 siffror, t.ex. 070-123 45 67 eller 08-123 456.
 function isSwedishPhone(phone) {
   return /^0[1-9]\d{6,8}$/.test(normalizePhone(phone))
@@ -53,6 +62,11 @@ function isSwedishPhone(phone) {
 // Enkel kontroll: något@något.något
 function isValidEmail(email) {
   return /^\S+@\S+\.\S+$/.test(email.trim())
+}
+
+// Stora och små bokstäver spelar ingen roll i en e-postadress.
+function sameEmail(a, b) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
 // Returnerar ett felmeddelande, eller null om kunden är giltig.
@@ -70,6 +84,11 @@ export function validateCustomer(customer, customers) {
     (other) => other.id !== customer.id && normalizePhone(other.phone) === normalizePhone(customer.phone),
   )
   if (phoneTaken) return 'Telefonnumret finns redan på en annan kund.'
+
+  const emailTaken = customers.some(
+    (other) => other.id !== customer.id && sameEmail(other.email, customer.email),
+  )
+  if (emailTaken) return 'E-postadressen finns redan på en annan kund.'
 
   return null
 }

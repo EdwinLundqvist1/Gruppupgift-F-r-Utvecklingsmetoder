@@ -1,14 +1,8 @@
 const STORAGE_KEY = 'harsalong.bookings'
 export const bufferMinutes = 5
 
-// Exempeltider tills gruppen har bestämt behandlingstiderna i issue #4.
-export const treatments = [
-  { name: 'Klippning', minutes: 45 },
-  { name: 'Färgning', minutes: 120 },
-  { name: 'Slingor', minutes: 120 },
-  { name: 'Permanent', minutes: 90 },
-  { name: 'Skäggtrimning', minutes: 25 },
-]
+// Betalningsfunktionen i issue #5 hämtar också behandlingarna härifrån.
+export { treatments } from '../treatments/treatments.js'
 
 export function loadBookings() {
   const savedBookings = localStorage.getItem(STORAGE_KEY)
@@ -25,10 +19,14 @@ export function saveBookings(bookings) {
   localStorage.setItem(STORAGE_KEY, bookingsAsText)
 }
 
+// Exempel: "10:30" blir 10 * 60 + 30 = 630 minuter efter midnatt.
+function toMinutes(time) {
+  const [hours, minutes] = time.split(':')
+  return Number(hours) * 60 + Number(minutes)
+}
+
 export function calculateEndTime(startTime, treatmentMinutes) {
-  // Exempel: "10:30" blir 10 timmar och 30 minuter.
-  const [hours, minutes] = startTime.split(':')
-  const startInMinutes = Number(hours) * 60 + Number(minutes)
+  const startInMinutes = toMinutes(startTime)
 
   // En klippning på 45 minuter och 5 minuters buffert ger då sluttiden 11:20.
   const endInMinutes = startInMinutes + treatmentMinutes + bufferMinutes
@@ -41,4 +39,22 @@ export function calculateEndTime(startTime, treatmentMinutes) {
   const hourText = String(endHours).padStart(2, '0')
   const minuteText = String(endMinutes).padStart(2, '0')
   return `${hourText}:${minuteText}`
+}
+
+// Returnerar den bokning som krockar med newBooking, eller undefined om ingen gör det.
+// Sluttiden innehåller redan bufferten, så bufferten räknas med i kontrollen.
+export function findConflict(bookings, newBooking) {
+  const newStart = toMinutes(newBooking.startTime)
+  const newEnd = toMinutes(newBooking.endTime)
+
+  return bookings.find((booking) => {
+    if (booking.date !== newBooking.date) return false
+    if (booking.hairdresser !== newBooking.hairdresser) return false
+
+    // Två tider krockar om den ena börjar innan den andra slutar.
+    // En bokning som börjar exakt när en annan slutar krockar alltså inte.
+    const start = toMinutes(booking.startTime)
+    const end = toMinutes(booking.endTime)
+    return newStart < end && start < newEnd
+  })
 }

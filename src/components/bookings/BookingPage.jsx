@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import BookingForm from './BookingForm.jsx'
 import DayCalendar from './DayCalendar.jsx'
-import { loadBookings, saveBookings } from './bookings.js'
+import UnpaidList from './UnpaidList.jsx'
+import { findConflict, loadBookings, saveBookings } from './bookings.js'
+import { markAsPaid } from './payments.js'
 
 function getToday() {
   // Datumfältet behöver formatet ÅÅÅÅ-MM-DD.
@@ -12,11 +14,11 @@ function BookingPage({ customers }) {
   // När sidan öppnas börjar både kalendern och formuläret på dagens datum.
   const [selectedDate, setSelectedDate] = useState(getToday)
   const [bookings, setBookings] = useState(loadBookings)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(null)
 
   function changeDate(event) {
     setSelectedDate(event.target.value)
-    setMessage('')
+    setMessage(null)
   }
 
   function updateBookings(updatedBookings) {
@@ -25,12 +27,21 @@ function BookingPage({ customers }) {
     setBookings(updatedBookings)
   }
 
+  // Returnerar true om bokningen sparades.
   function addBooking(booking) {
-    const newBooking = { ...booking, id: crypto.randomUUID() }
-    const updatedBookings = [...bookings, newBooking]
+    const conflict = findConflict(bookings, booking)
+    if (conflict) {
+      setMessage({
+        type: 'error',
+        text: `${booking.hairdresser} är redan bokad ${conflict.startTime}–${conflict.endTime}. Välj en annan tid eller frisör.`,
+      })
+      return false
+    }
 
-    updateBookings(updatedBookings)
-    setMessage(`Bokningen den ${booking.date} kl. ${booking.startTime} är sparad.`)
+    const newBooking = { ...booking, id: crypto.randomUUID() }
+    updateBookings([...bookings, newBooking])
+    setMessage({ type: 'ok', text: `Bokningen den ${booking.date} kl. ${booking.startTime} är sparad.` })
+    return true
   }
 
   function cancelBooking(booking) {
@@ -40,7 +51,13 @@ function BookingPage({ customers }) {
     // Behåll alla bokningar utom den som användaren valde att avboka.
     const remainingBookings = bookings.filter((item) => item.id !== booking.id)
     updateBookings(remainingBookings)
-    setMessage(`Bokningen kl. ${booking.startTime} är avbokad.`)
+    setMessage({ type: 'ok', text: `Bokningen kl. ${booking.startTime} är avbokad.` })
+  }
+
+  function payBooking(booking, method) {
+    const updatedBookings = bookings.map((item) => (item.id === booking.id ? markAsPaid(item, method) : item))
+    updateBookings(updatedBookings)
+    setMessage({ type: 'ok', text: `Bokningen kl. ${booking.startTime} är betald med ${method}.` })
   }
 
   return (
@@ -50,7 +67,11 @@ function BookingPage({ customers }) {
         <input id="booking-date" type="date" required value={selectedDate} onChange={changeDate} />
       </div>
 
-      {message && <div className="message ok" role="status">{message}</div>}
+      {message && (
+        <div className={`message ${message.type}`} role="status">
+          {message.text}
+        </div>
+      )}
 
       <div className="columns">
         <DayCalendar
@@ -58,9 +79,12 @@ function BookingPage({ customers }) {
           bookings={bookings}
           customers={customers}
           onCancel={cancelBooking}
+          onPay={payBooking}
         />
         <BookingForm customers={customers} date={selectedDate} onSave={addBooking} />
       </div>
+
+      <UnpaidList bookings={bookings} customers={customers} />
     </main>
   )
 }

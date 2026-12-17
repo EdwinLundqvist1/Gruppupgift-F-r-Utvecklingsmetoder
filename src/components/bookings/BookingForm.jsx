@@ -39,8 +39,9 @@ function BookingForm({ customers, date, onSave }) {
       endTime,
     }
 
-    onSave(booking)
-    resetForm()
+    // Formuläret töms bara om bokningen sparades, så att man kan ändra tiden vid en krock.
+    const saved = onSave(booking)
+    if (saved) resetForm()
   }
 
   return (
@@ -76,10 +77,17 @@ function BookingForm({ customers, date, onSave }) {
         <option value="">Välj behandling</option>
         {treatments.map((treatment) => (
           <option key={treatment.name} value={treatment.name}>
-            {treatment.name} · {treatment.minutes} min
+            {treatment.name}
           </option>
         ))}
       </select>
+
+      {selectedTreatment && (
+        <div className="treatment-summary" aria-live="polite">
+          <span>{selectedTreatment.minutes} min</span>
+          <strong>{selectedTreatment.price} kr</strong>
+        </div>
+      )}
 
       <label htmlFor="start-time">Starttid</label>
       <input
