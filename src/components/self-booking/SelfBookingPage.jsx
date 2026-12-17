@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CustomerDetailsForm from './CustomerDetailsForm.jsx'
 import {
   bufferMinutes,
   calculateEndTime,
@@ -8,12 +9,15 @@ import {
   openingHours,
   treatments,
 } from '../bookings/bookings.js'
+import { resolveBookingCustomer } from '../customers/customers.js'
 
-function SelfBookingPage({ bookings }) {
+function SelfBookingPage({ bookings, customers }) {
   const [treatmentName, setTreatmentName] = useState('')
   const [hairdresser, setHairdresser] = useState('')
   const [date, setDate] = useState(getToday)
   const [selectedTime, setSelectedTime] = useState('')
+  const [error, setError] = useState('')
+  const [customerNotice, setCustomerNotice] = useState('')
 
   const selectedTreatment = treatments.find((item) => item.name === treatmentName)
   const canShowTimes = Boolean(selectedTreatment && hairdresser && date)
@@ -35,16 +39,45 @@ function SelfBookingPage({ bookings }) {
   function selectTreatment(name) {
     setTreatmentName(name)
     setSelectedTime('')
+    setError('')
+    setCustomerNotice('')
   }
 
   function selectHairdresser(name) {
     setHairdresser(name)
     setSelectedTime('')
+    setError('')
+    setCustomerNotice('')
   }
 
   function changeDate(event) {
     setDate(event.target.value)
     setSelectedTime('')
+    setError('')
+    setCustomerNotice('')
+  }
+
+  function selectTime(time) {
+    setSelectedTime(time)
+    setError('')
+    setCustomerNotice('')
+  }
+
+  function handleCustomerSubmit(contactDetails) {
+    const result = resolveBookingCustomer(contactDetails, customers)
+    if (result.error) {
+      setError(result.error)
+      setCustomerNotice('')
+      return false
+    }
+
+    setError('')
+    setCustomerNotice(
+      result.isNew
+        ? `Uppgifter godkända för ny kund: ${result.customer.name}.`
+        : `Hittade befintlig kund: ${result.customer.name} (ingen dubblett skapas).`,
+    )
+    return false
   }
 
   return (
@@ -135,7 +168,7 @@ function SelfBookingPage({ bookings }) {
                       type="button"
                       className="time-slot"
                       aria-pressed={activeTime === time}
-                      onClick={() => setSelectedTime(time)}
+                      onClick={() => selectTime(time)}
                     >
                       {time}
                     </button>
@@ -185,6 +218,17 @@ function SelfBookingPage({ bookings }) {
                 </dd>
               </div>
             </dl>
+          )}
+
+          {activeTime && (
+            <>
+              {customerNotice && (
+                <div className="message ok" role="status">
+                  {customerNotice}
+                </div>
+              )}
+              <CustomerDetailsForm error={error} onSubmit={handleCustomerSubmit} />
+            </>
           )}
         </aside>
       </div>

@@ -54,7 +54,7 @@ function App() {
         />
       )}
       {page === 'treatments' && <TreatmentPage />}
-      {page === 'self-booking' && <SelfBookingPage bookings={bookings} />}
+      {page === 'self-booking' && <SelfBookingPage bookings={bookings} customers={customers} />}
     </div>
   )
 }

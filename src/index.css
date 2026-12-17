@@ -430,6 +430,24 @@ label {
   color: var(--gold);
 }
 
+.customer-details-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.customer-details-form h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.customer-details-form button {
+  margin-top: 6px;
+}
+
 /* På mobilen visas varje bokning i två kolumner. */
 @media (max-width: 620px) {
   .page {

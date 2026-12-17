@@ -69,8 +69,8 @@ function sameEmail(a, b) {
   return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
-// Returnerar ett felmeddelande, eller null om kunden är giltig.
-export function validateCustomer(customer, customers) {
+// Kontrollerar att namn, svenskt telefonnummer och e-post är giltiga.
+export function validateCustomerFields(customer) {
   if (!customer.name.trim()) return 'Namn måste fyllas i.'
   if (!customer.phone.trim()) return 'Telefon måste fyllas i.'
   if (!isSwedishPhone(customer.phone)) {
@@ -79,6 +79,14 @@ export function validateCustomer(customer, customers) {
 
   if (!customer.email.trim()) return 'E-post måste fyllas i.'
   if (!isValidEmail(customer.email)) return 'Ange en giltig e-postadress, t.ex. anna@exempel.se.'
+
+  return null
+}
+
+// Returnerar ett felmeddelande, eller null om kunden är giltig.
+export function validateCustomer(customer, customers) {
+  const fieldError = validateCustomerFields(customer)
+  if (fieldError) return fieldError
 
   const phoneTaken = customers.some(
     (other) => other.id !== customer.id && normalizePhone(other.phone) === normalizePhone(customer.phone),
@@ -91,4 +99,44 @@ export function validateCustomer(customer, customers) {
   if (emailTaken) return 'E-postadressen finns redan på en annan kund.'
 
   return null
+}
+
+// Validerar kontaktuppgifter vid självbokning och kopplar till befintlig kund om telefon
+// eller e-post redan finns, så att inga dubbletter skapas i kundregistret.
+export function resolveBookingCustomer(formValues, customers) {
+  const cleaned = {
+    name: formValues.name.trim(),
+    phone: formValues.phone.trim(),
+    email: formValues.email.trim(),
+  }
+
+  const fieldError = validateCustomerFields(cleaned)
+  if (fieldError) return { error: fieldError }
+
+  const existingByPhone = customers.find(
+    (customer) => normalizePhone(customer.phone) === normalizePhone(cleaned.phone),
+  )
+  const existingByEmail = customers.find((customer) => sameEmail(customer.email, cleaned.email))
+
+  if (existingByPhone && existingByEmail && existingByPhone.id !== existingByEmail.id) {
+    return {
+      error:
+        'Telefonnumret och e-postadressen tillhör olika befintliga kunder. Kontrollera dina uppgifter.',
+    }
+  }
+
+  const existingCustomer = existingByPhone ?? existingByEmail
+  if (existingCustomer) {
+    return { customer: existingCustomer, isNew: false }
+  }
+
+  return {
+    customer: {
+      id: crypto.randomUUID(),
+      name: cleaned.name,
+      phone: formatPhone(cleaned.phone),
+      email: cleaned.email,
+    },
+    isNew: true,
+  }
 }
