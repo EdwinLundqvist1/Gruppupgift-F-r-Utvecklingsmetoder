@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import CustomerSearch from './CustomerSearch.jsx'
-import { bufferMinutes, calculateEndTime, treatments } from './bookings.js'
-
-const hairdressers = ['Ronny', 'Kim', 'Laila']
+import { bufferMinutes, calculateEndTime, hairdressers, treatments } from './bookings.js'
 
 function BookingForm({ customers, date, onSave }) {
   const [selectedCustomer, setSelectedCustomer] = useState(null)
