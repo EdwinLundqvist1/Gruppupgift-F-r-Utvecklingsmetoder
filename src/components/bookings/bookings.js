@@ -19,6 +19,13 @@ export function saveBookings(bookings) {
   localStorage.setItem(STORAGE_KEY, bookingsAsText)
 }
 
+// Visa bara bokningar för valt datum och vald frisör, sorterade efter starttid.
+export function getDayBookings(bookings, date, hairdresser = 'Alla') {
+  return bookings
+    .filter((booking) => booking.date === date && (hairdresser === 'Alla' || booking.hairdresser === hairdresser))
+    .sort((first, second) => first.startTime.localeCompare(second.startTime))
+}
+
 // Exempel: "10:30" blir 10 * 60 + 30 = 630 minuter efter midnatt.
 function toMinutes(time) {
   const [hours, minutes] = time.split(':')
