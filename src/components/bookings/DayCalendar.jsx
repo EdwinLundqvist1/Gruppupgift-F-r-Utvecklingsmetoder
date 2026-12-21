@@ -1,17 +1,34 @@
+import { useState } from 'react'
+import { getDayBookings } from './bookings.js'
 import { paymentMethods } from './payments.js'
 
 function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
-  // Filtrera först så att vi bara sorterar den valda dagen. Tiderna har formatet HH:MM.
-  const dayBookings = bookings.filter((booking) => booking.date === date)
-  dayBookings.sort((first, second) => first.startTime.localeCompare(second.startTime))
+  const [selectedHairdresser, setSelectedHairdresser] = useState('Alla')
+  const dayBookings = getDayBookings(bookings, date, selectedHairdresser)
 
   return (
     <section className="card list">
       <h2>Dagskalender</h2>
 
+      <label htmlFor="calendar-hairdresser">Visa frisör</label>
+      <select
+        id="calendar-hairdresser"
+        value={selectedHairdresser}
+        onChange={(event) => setSelectedHairdresser(event.target.value)}
+      >
+        <option value="Alla">Alla</option>
+        <option value="Ronny">Ronny</option>
+        <option value="Kim">Kim</option>
+        <option value="Laila">Laila</option>
+      </select>
+
       {!date && <p className="muted">Välj ett bokningsdatum.</p>}
       {date && dayBookings.length === 0 && (
-        <p className="muted">Inga bokningar den här dagen.</p>
+        <p className="muted">
+          {selectedHairdresser === 'Alla'
+            ? 'Inga bokningar den här dagen.'
+            : `${selectedHairdresser} har inga bokningar den här dagen.`}
+        </p>
       )}
 
       {dayBookings.map((booking) => {
@@ -21,10 +38,15 @@ function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
 
         return (
           <div className="booking-row" key={booking.id}>
-            <strong>
-              {booking.startTime}–{booking.endTime}
-              {endsNextDay && ' (nästa dag)'}
-            </strong>
+            <div className="booking-time">
+              <strong>
+                {booking.startTime}–{booking.endTime}
+                {endsNextDay && ' (nästa dag)'}
+              </strong>
+              <span className={`payment-status ${booking.payment ? 'paid' : 'unpaid'}`}>
+                {booking.payment ? 'Betald' : 'Obetald'}
+              </span>
+            </div>
 
             <div>
               {customer ? customer.name : 'Okänd kund'}
@@ -38,8 +60,8 @@ function DayCalendar({ date, bookings, customers, onCancel, onPay }) {
 
             <div className="booking-actions">
               {booking.payment ? (
-                <span className="paid">
-                  Betald · {booking.payment.method}
+                <span className="payment-details">
+                  {booking.payment.method}
                   {booking.payment.amount !== null && ` · ${booking.payment.amount} kr`}
                 </span>
               ) : (

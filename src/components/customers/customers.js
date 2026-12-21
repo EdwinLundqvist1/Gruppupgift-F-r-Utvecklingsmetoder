@@ -59,9 +59,14 @@ function isSwedishPhone(phone) {
   return /^0[1-9]\d{6,8}$/.test(normalizePhone(phone))
 }
 
-// Enkel kontroll: något@något.något
 function isValidEmail(email) {
-  return /^\S+@\S+\.\S+$/.test(email.trim())
+  const parts = email.trim().split('@')
+  if (parts.length !== 2) return false
+  const [local, domain] = parts
+  const validLocal = local.split('.').every((part) => /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i.test(part))
+  const labels = domain.split('.')
+  const validLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
+  return validLocal && labels.length >= 2 && labels.every((label) => validLabel.test(label))
 }
 
 // Stora och små bokstäver spelar ingen roll i en e-postadress.
@@ -69,8 +74,8 @@ function sameEmail(a, b) {
   return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
-// Returnerar ett felmeddelande, eller null om kunden är giltig.
-export function validateCustomer(customer, customers) {
+// Kontrollerar att namn, svenskt telefonnummer och e-post är giltiga.
+export function validateCustomerFields(customer) {
   if (!customer.name.trim()) return 'Namn måste fyllas i.'
   if (!customer.phone.trim()) return 'Telefon måste fyllas i.'
   if (!isSwedishPhone(customer.phone)) {
@@ -79,6 +84,14 @@ export function validateCustomer(customer, customers) {
 
   if (!customer.email.trim()) return 'E-post måste fyllas i.'
   if (!isValidEmail(customer.email)) return 'Ange en giltig e-postadress, t.ex. anna@exempel.se.'
+
+  return null
+}
+
+// Returnerar ett felmeddelande, eller null om kunden är giltig.
+export function validateCustomer(customer, customers) {
+  const fieldError = validateCustomerFields(customer)
+  if (fieldError) return fieldError
 
   const phoneTaken = customers.some(
     (other) => other.id !== customer.id && normalizePhone(other.phone) === normalizePhone(customer.phone),
@@ -91,4 +104,38 @@ export function validateCustomer(customer, customers) {
   if (emailTaken) return 'E-postadressen finns redan på en annan kund.'
 
   return null
+}
+
+// Återanvänd bara en profil när båda kontaktuppgifterna stämmer.
+export function resolveBookingCustomer(formValues, customers) {
+  const cleaned = {
+    name: formValues.name.trim(),
+    phone: formValues.phone.trim(),
+    email: formValues.email.trim(),
+  }
+
+  const fieldError = validateCustomerFields(cleaned)
+  if (fieldError) return { error: fieldError }
+
+  const existingByPhone = customers.find(
+    (customer) => normalizePhone(customer.phone) === normalizePhone(cleaned.phone),
+  )
+  const existingByEmail = customers.find((customer) => sameEmail(customer.email, cleaned.email))
+
+  if (existingByPhone || existingByEmail) {
+    if (existingByPhone !== existingByEmail) {
+      return { error: 'Kontaktuppgifterna stämmer inte överens. Kontrollera dem eller kontakta salongen.' }
+    }
+    return { customer: { id: existingByPhone.id }, isNew: false }
+  }
+
+  return {
+    customer: {
+      id: crypto.randomUUID(),
+      name: cleaned.name,
+      phone: formatPhone(cleaned.phone),
+      email: cleaned.email,
+    },
+    isNew: true,
+  }
 }

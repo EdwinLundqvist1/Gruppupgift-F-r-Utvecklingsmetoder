@@ -2,29 +2,26 @@ import { useState } from 'react'
 import BookingForm from './BookingForm.jsx'
 import DayCalendar from './DayCalendar.jsx'
 import UnpaidList from './UnpaidList.jsx'
-import { findConflict, loadBookings, saveBookings } from './bookings.js'
+import { findConflict, getToday } from './bookings.js'
 import { markAsPaid } from './payments.js'
 
-function getToday() {
-  // Datumfältet behöver formatet ÅÅÅÅ-MM-DD.
-  return new Date().toLocaleDateString('sv-SE')
-}
-
-function BookingPage({ customers }) {
+function BookingPage({ customers, bookings, updateBookings }) {
   // När sidan öppnas börjar både kalendern och formuläret på dagens datum.
   const [selectedDate, setSelectedDate] = useState(getToday)
-  const [bookings, setBookings] = useState(loadBookings)
   const [message, setMessage] = useState(null)
+
+  const dailyRevenue = bookings
+    .filter(({ payment }) => {
+      if (!payment?.paidAt || !Number.isFinite(payment.amount)) return false
+
+      const paymentDate = new Date(payment.paidAt).toLocaleDateString('sv-SE')
+      return paymentDate === selectedDate
+    })
+    .reduce((total, { payment }) => total + payment.amount, 0)
 
   function changeDate(event) {
     setSelectedDate(event.target.value)
     setMessage(null)
-  }
-
-  function updateBookings(updatedBookings) {
-    // Spara för nästa besök och uppdatera det som visas på sidan nu.
-    saveBookings(updatedBookings)
-    setBookings(updatedBookings)
   }
 
   // Returnerar true om bokningen sparades.
@@ -66,6 +63,7 @@ function BookingPage({ customers }) {
         <label htmlFor="booking-date">Bokningsdatum</label>
         <input id="booking-date" type="date" required value={selectedDate} onChange={changeDate} />
       </div>
+      <p>Dagens intäkter: {dailyRevenue.toLocaleString('sv-SE')} kr</p>
 
       {message && (
         <div className={`message ${message.type}`} role="status">

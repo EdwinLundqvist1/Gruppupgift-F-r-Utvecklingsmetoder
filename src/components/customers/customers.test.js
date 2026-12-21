@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPhone, validateCustomer } from './customers.js'
+import { formatPhone, resolveBookingCustomer, validateCustomer } from './customers.js'
 
 const anna = { id: '1', name: 'Anna Andersson', phone: '070-111 22 33', email: 'anna@exempel.se' }
 
@@ -40,5 +40,70 @@ describe('formatPhone', () => {
 
   it('lämnar andra nummer som de skrevs', () => {
     expect(formatPhone('08-123 456')).toBe('08-123 456')
+  })
+})
+
+describe('resolveBookingCustomer', () => {
+  const erik = { id: '2', name: 'Erik Svensson', phone: '073-444 55 66', email: 'erik@exempel.se' }
+
+  it('skapar en ny kund med formaterat telefonnummer om kunden inte finns sedan tidigare', () => {
+    const result = resolveBookingCustomer(
+      { name: ' Sara Ek ', phone: '+46 72 999 88 77', email: ' sara@exempel.se ' },
+      [anna],
+    )
+
+    expect(result.error).toBeUndefined()
+    expect(result.isNew).toBe(true)
+    expect(result.customer).toMatchObject({
+      name: 'Sara Ek',
+      phone: '072-999 88 77',
+      email: 'sara@exempel.se',
+    })
+    expect(result.customer.id).toBeTruthy()
+  })
+
+  it('återanvänder bara kundens id när både telefon och e-post matchar', () => {
+    const result = resolveBookingCustomer(
+      { name: 'Anna A', phone: '+46 70 111 22 33', email: ' ANNA@exempel.se ' },
+      [anna],
+    )
+    expect(result).toEqual({ customer: { id: anna.id }, isNew: false })
+  })
+
+  it.each([
+    { phone: anna.phone, email: 'ny@exempel.se' },
+    { phone: '076-123 45 67', email: anna.email },
+    { phone: anna.phone, email: erik.email },
+  ])('stoppar delvisa eller motstridiga träffar utan att visa kunddata', (details) => {
+    const result = resolveBookingCustomer({ name: 'Test', ...details }, [anna, erik])
+    expect(result).toEqual({ error: expect.stringContaining('stämmer inte överens') })
+    expect(result.error).not.toContain(anna.name)
+    expect(result.error).not.toContain(anna.phone)
+    expect(result.error).not.toContain(anna.email)
+  })
+
+  it.each(['a@@example.org', 'a@.example.org', 'a@b..se', 'a..b@test.se', 'ab@-test.se'])(
+    'nekar ogiltig e-post i både kundregistret och självbokningen (%s)',
+    (email) => {
+      const input = { ...anna, email }
+      expect(validateCustomer(input, [])).toMatch('e-postadress')
+      expect(resolveBookingCustomer(input, []).error).toMatch('e-postadress')
+    },
+  )
+
+  it('tillåter punkt och plustecken i adressen samt underdomäner', () => {
+    expect(validateCustomer({ ...anna, email: 'anna.a+kund@post.exempel.se' }, [])).toBeNull()
+  })
+
+  it('stoppar ogiltiga kontaktuppgifter med tydligt felmeddelande', () => {
+    expect(
+      resolveBookingCustomer({ name: '  ', phone: '070-111 22 33', email: 'a@b.se' }, []).error,
+    ).toMatch('Namn')
+    expect(
+      resolveBookingCustomer({ name: 'Anna', phone: '123', email: 'a@b.se' }, []).error,
+    ).toMatch('svenskt telefonnummer')
+    expect(
+      resolveBookingCustomer({ name: 'Anna', phone: '070-111 22 33', email: 'felaktig' }, []).error,
+    ).toMatch('e-postadress')
   })
 })
